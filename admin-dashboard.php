@@ -1,16 +1,25 @@
 <?php
-// 1. Initialization and Database Connection
+error_reporting(0);
 session_start();
+
+
+
+if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+    header("Location: login.php");
+    exit();
+}
+
+
 $conn = new mysqli("localhost", "root", "", "restaurant database");
 
 if ($conn->connect_error) {
     die("Connection failed: " . $conn->connect_error);
 }
 
-// 2. Security and Dashboard Setup
-$admin_id = $_SESSION['user_id'] ?? 8;
-$loggedInUsername = $_SESSION['username'] ?? 'Admin User';
-$tab = $_GET['tab'] ?? 'users';
+
+$admin_id = $_SESSION['user_id'];          
+$loggedInUsername = $_SESSION['username'] ?? 'Admin';  
+$tab = $_GET['tab'] ?? 'users';             
 $message = '';
 $message_type = '';
 
@@ -654,56 +663,7 @@ switch ($tab) {
             }
         }
         break;
-    case 'kitchen_dashboard':
-    $kitchen_sql = "SELECT 
-        o.order_id,
-        o.order_type,
-        o.table_id,
-        o.order_time,
-        COALESCE(o.kitchen_status, 'accepted') as kitchen_status,
-        d.delivery_address,
-        d.delivery_status,
-        GROUP_CONCAT(
-            CONCAT(oi.quantity, ' x ', mi.name)
-            SEPARATOR '<br>'
-        ) AS items,
-        COALESCE(u.username, 'Guest') as customer_name,
-        u.firstname,
-        u.lastname,
-        (SELECT SUM(mi.price * oi.quantity)
-         FROM order_items oi 
-         JOIN menu_item mi ON oi.item_id = mi.item_id 
-         WHERE oi.order_id = o.order_id) as total_amount
-    FROM orders o
-    LEFT JOIN order_items oi ON o.order_id = oi.order_id
-    LEFT JOIN menu_item mi ON oi.item_id = mi.item_id
-    LEFT JOIN delivery_orders d ON o.order_id = d.order_id
-    LEFT JOIN users u ON o.user_id = u.user_id
-    WHERE 1=1"; // Start with a WHERE clause
-    
-    // Add search condition
-    if (!empty($current_search_query)) {
-        $search_term = "%" . $conn->real_escape_string($current_search_query) . "%";
-        $kitchen_sql .= " AND (
-            o.order_id LIKE '$search_term' OR 
-            mi.name LIKE '$search_term' OR 
-            u.username LIKE '$search_term' OR 
-            u.firstname LIKE '$search_term' OR 
-            u.lastname LIKE '$search_term'
-        )";
-    }
-    
-    $kitchen_sql .= " GROUP BY o.order_id ORDER BY o.order_time DESC";
-    
-    $kitchen_result = $conn->query($kitchen_sql);
-    $kitchenOrders = [];
-    if ($kitchen_result) {
-        while ($row = $kitchen_result->fetch_assoc()) {
-            $kitchenOrders[] = $row;
-        }
-    }
-    
-    break;
+
         
     case 'inventory':
         $inventory = fetch_data_with_search($conn, 
@@ -722,23 +682,26 @@ switch ($tab) {
         );
         break;
         
-    case 'reservations':
-        $reservations = fetch_data_with_search($conn, 
-            "SELECT 
-                r.reservation_id, 
-                u.username,
-                u.firstname,
-                u.lastname,
-                r.reservation_date, 
-                r.reservation_time, 
-                r.status 
-            FROM reservations r 
-            JOIN users u ON r.user_id = u.user_id", 
-            'search_reservations', 
-            null,
-            false
-        );
-        break;
+ case 'reservations':
+    $reservations = fetch_data_with_search($conn, 
+        "SELECT 
+            r.reservation_id, 
+            u.username,
+            u.firstname,
+            u.lastname,
+            r.reservation_date, 
+            r.reservation_time, 
+            r.status,
+            r.table_id,
+            r.party_size
+        FROM reservations r 
+        JOIN users u ON r.user_id = u.user_id
+        ORDER BY r.reservation_date DESC, r.reservation_time DESC", 
+        'search_reservations', 
+        ['u.username', 'r.reservation_id', 'r.reservation_date'],
+        true
+    );
+    break;
         
     case 'staff':
         $staffs = fetch_data_with_search(
@@ -933,7 +896,6 @@ $customer_of_the_week = !empty($bestCustomers) ? $bestCustomers[0] : null;
                 <a href="?tab=orders" class="<?= ($tab == 'orders') ? 'active' : '' ?>">📋 All Orders</a>
                 <a href="?tab=dinein_orders" class="<?= ($tab == 'dinein_orders') ? 'active' : '' ?>">🍹 Dine-in Orders</a>
                 <a href="?tab=delivery_orders" class="<?= ($tab == 'delivery_orders') ? 'active' : '' ?>">🛵 Delivery Orders</a>
-                <a href="?tab=kitchen_dashboard" class="<?= ($tab == 'kitchen_dashboard') ? 'active' : '' ?>">🍳 Kitchen Dashboard</a>
                 <a href="?tab=inventory" class="<?= ($tab == 'inventory') ? 'active' : '' ?>">📦 Inventory</a>
                 <a href="?tab=inventory_raw" class="<?= ($tab == 'inventory_raw') ? 'active' : '' ?>">🥩 Inventory Raw Materials</a>
                 <a href="?tab=manage_recipes" class="<?= ($tab == 'manage_recipes') ? 'active' : '' ?>">📋 Manage Recipes</a>
@@ -1242,7 +1204,14 @@ $customer_of_the_week = !empty($bestCustomers) ? $bestCustomers[0] : null;
                 </div>
             </div>
         </div>
+           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+        <button onclick="window.print()" style="background: #4CAF50; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-right: 10px;">
+            🖨️ Print Report
+        </button>
         
+    </div>
+</div>
         <form action="admin-dashboard.php" method="get" class="search-form">
             <input type="hidden" name="tab" value="payment_details">
             <input type="text" name="search_payments" placeholder="Search by Payment ID, Username, or Order ID..." value="<?= htmlspecialchars($current_search_query) ?>" class="search-input">
@@ -1254,69 +1223,71 @@ $customer_of_the_week = !empty($bestCustomers) ? $bestCustomers[0] : null;
         
         <?php
         // Fetch payment details with JOINs for customer info and order items
-        $payment_sql = "
-            SELECT 
-                p.payment_id,
-                p.user_id,
-                u.username,
-                u.firstname,
-                u.lastname,
-                u.phone,
-                p.order_id,
-                o.order_time,
-                o.order_type,
-                p.amount,
-                p.payment_method,
-                p.status as payment_status,
-                p.created_at as payment_date,
-                p.pidx,
-                -- Get order items with quantities and prices
+   // In admin-dashboard.php, replace the payment query with:
+$payment_sql = "
+    SELECT 
+        p.payment_id,
+        p.user_id,
+        u.username,
+        u.firstname,
+        u.lastname,
+        u.phone,
+        p.order_id,
+        p.order_ids,  -- Add this line
+        o.order_time,
+        o.order_type,
+        o.status as order_status,
+        p.amount,
+        p.payment_method,
+        p.status as payment_status,
+        p.created_at as payment_date,
+        p.pidx,
+        -- Handle both single order_id and multiple order_ids
+        CASE 
+            WHEN p.order_id IS NOT NULL THEN
                 (SELECT GROUP_CONCAT(
-                    CONCAT(mi.name, ' (x', oi.quantity, ') - रू ', FORMAT(mi.price * oi.quantity, 2)
-                ) SEPARATOR ' | ')
+                    CONCAT(mi.name, ' (x', oi.quantity, ')')
+                    SEPARATOR ', '
+                 )
                  FROM order_items oi 
                  JOIN menu_item mi ON oi.item_id = mi.item_id 
-                 WHERE oi.order_id = p.order_id) as items_list_with_price,
-                -- Get total items count
+                 WHERE oi.order_id = p.order_id)
+            WHEN p.order_ids IS NOT NULL THEN
+                (SELECT GROUP_CONCAT(
+                    CONCAT(mi.name, ' (x', oi.quantity, ')')
+                    SEPARATOR ', '
+                 )
+                 FROM order_items oi 
+                 JOIN menu_item mi ON oi.item_id = mi.item_id 
+                 WHERE FIND_IN_SET(oi.order_id, p.order_ids))
+            ELSE 'No items found'
+        END as items_list,
+        -- Total items count
+        CASE 
+            WHEN p.order_id IS NOT NULL THEN
                 (SELECT SUM(oi.quantity)
                  FROM order_items oi 
-                 WHERE oi.order_id = p.order_id) as total_items
-            FROM payments p
-            LEFT JOIN users u ON p.user_id = u.user_id
-            LEFT JOIN orders o ON p.order_id = o.order_id
-            WHERE p.status = 'completed'
-        ";
-        
-        // Add search filter if exists
-        if (!empty($current_search_query)) {
-            $search_term = $conn->real_escape_string($current_search_query);
-            $payment_sql .= " AND (
-                p.payment_id LIKE '%$search_term%' OR 
-                u.username LIKE '%$search_term%' OR 
-                u.firstname LIKE '%$search_term%' OR 
-                u.lastname LIKE '%$search_term%' OR 
-                p.order_id LIKE '%$search_term%'
-            )";
-        }
-        
-        $payment_sql .= " ORDER BY p.created_at DESC";
-        
-        $payment_result = $conn->query($payment_sql);
-        $paymentDetails = [];
-        if ($payment_result) {
-            while ($row = $payment_result->fetch_assoc()) {
-                $paymentDetails[] = $row;
-            }
-        }
+                 WHERE oi.order_id = p.order_id)
+            WHEN p.order_ids IS NOT NULL THEN
+                (SELECT SUM(oi.quantity)
+                 FROM order_items oi 
+                 WHERE FIND_IN_SET(oi.order_id, p.order_ids))
+            ELSE 0
+        END as total_items
+    FROM payments p
+    LEFT JOIN users u ON p.user_id = u.user_id
+    LEFT JOIN orders o ON p.order_id = o.order_id
+    WHERE p.status = 'completed'
+    ORDER BY p.created_at DESC
+";
         ?>
-        
+     
         <table class="payment-table">
             <thead>
                 <tr>
                     <th>Payment ID</th>
                     <th>Customer Details</th>
                     <th>Order ID</th>
-                    <th>Order Details</th>
                     <th>Amount</th>
                     <th>Payment Method</th>
                     <th>Payment Date</th>
@@ -1360,12 +1331,7 @@ $customer_of_the_week = !empty($bestCustomers) ? $bestCustomers[0] : null;
                                     <?= date('M d, Y', strtotime($payment['order_time'])) ?>
                                 </small>
                             </td>
-                            <td>
-                                <div class="order-details">
-                                    <div>Time: <?= date('h:i A', strtotime($payment['order_time'])) ?></div>
-                                    <div>Items: <?= $payment['total_items'] ?? 0 ?></div>
-                                </div>
-                            </td>
+                          
                             <td class="amount-column">
                                 <strong>रू <?= number_format($payment['amount'], 2) ?></strong>
                             </td>
@@ -1386,7 +1352,8 @@ $customer_of_the_week = !empty($bestCustomers) ? $bestCustomers[0] : null;
                                     <?= ucfirst($payment['payment_status']) ?>
                                 </span>
                             </td>
-                           <td class="items-list-cell">
+                          
+<td class="items-list-cell">
     <?php if (!empty($payment['items_list'])): ?>
         <?php 
         $items = explode(', ', $payment['items_list']);
@@ -1406,6 +1373,8 @@ $customer_of_the_week = !empty($bestCustomers) ? $bestCustomers[0] : null;
         
       
     </section>
+
+    
                 <?php elseif ($tab == 'users'): ?>
                     <!-- ... existing users section ... -->
                     <section id="users-section">
@@ -1789,145 +1758,7 @@ $customer_of_the_week = !empty($bestCustomers) ? $bestCustomers[0] : null;
                         </table>
                     </section>
 
-               <?php elseif ($tab == 'kitchen_dashboard'): ?>
-    <section id="kitchen-dashboard-section">
-        <h2>🍳 Kitchen Dashboard</h2>
-        
-        <!-- Search Form -->
-        <form action="admin-dashboard.php" method="get" class="search-form" style="margin-bottom: 20px;">
-            <input type="hidden" name="tab" value="kitchen_dashboard">
-            <input type="text" name="search_kitchen" placeholder="Search by Order ID, Item Name, or Customer..." 
-                   value="<?= htmlspecialchars($current_search_query) ?>" class="search-input">
-            <button type="submit" class="search-btn">Search</button>
-            <?php if (!empty($current_search_query)): ?>
-                <a href="admin-dashboard.php?tab=kitchen_dashboard" class="clear-search-btn">Clear</a>
-            <?php endif; ?>
-        </form>
-        
-        <table class="kitchen-table">
-            <thead>
-                <tr>
-                    <th>Order ID</th>
-                    <th>Customer</th>
-                    <th>Items (with quantities)</th>
-                    <th>Type</th>
-                    <th>Table / Address</th>
-                    <th>Total Amount</th>
-                    <th>Kitchen Status</th>
-                    <th>Update Status</th>
-                    <th>Order Time</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if (empty($kitchenOrders)): ?>
-                    <tr>
-                        <td colspan="9" style="text-align:center; padding: 20px;">
-                            No orders found in the kitchen queue.
-                        </td>
-                    </tr>
-                <?php else: ?>
-                    <?php foreach ($kitchenOrders as $row): ?>
-                    <tr>
-                        <td><strong>#<?= htmlspecialchars($row['order_id']) ?></strong></td>
-                        
-                        <td>
-                            <div style="display: flex; flex-direction: column; gap: 2px;">
-                                <strong class="customer-badge"><?= htmlspecialchars($row['customer_name']) ?></strong>
-                                <?php if (!empty($row['firstname']) || !empty($row['lastname'])): ?>
-                                    <small style="color: #666; font-size: 0.85em;">
-                                        <?= htmlspecialchars(trim($row['firstname'] . ' ' . $row['lastname'])) ?>
-                                    </small>
-                                <?php endif; ?>
-                            </div>
-                        </td>
-                        
-                        <td class="items-list"><?= $row['items'] ?? '—' ?></td>
-                        
-                        <td>
-                            <?php if ($row['order_type'] == 'delivery'): ?>
-                                <span class="status-badge delivery-badge">🚚 Delivery</span>
-                            <?php else: ?>
-                                <span class="status-badge dinein-badge">🍽️ Dine-in</span>
-                            <?php endif; ?>
-                        </td>
-                        
-                        <td>
-                            <?php if ($row['order_type'] == 'delivery'): ?>
-                                <i>🏠</i> <?= htmlspecialchars($row['delivery_address'] ?? 'Address not specified') ?>
-                            <?php else: ?>
-                                <i>🪑</i> Table <?= htmlspecialchars($row['table_id'] ?? '—') ?>
-                            <?php endif; ?>
-                        </td>
-                        
-                        <td class="amount-column">
-                            <strong>रू <?= number_format($row['total_amount'] ?? 0, 2) ?></strong>
-                        </td>
-                        
-                        <td class="kitchen-status <?= $row['kitchen_status'] ?? 'accepted' ?>">
-                            <?= ucfirst($row['kitchen_status'] ?? 'accepted') ?>
-                        </td>
-                        
-                        <td>
-                            <form method="POST" style="margin: 0;">
-                                <input type="hidden" name="order_id" value="<?= $row['order_id'] ?>">
-                                <select name="kitchen_status" class="kitchen-select">
-                                    <option value="accepted"   <?= ($row['kitchen_status'] ?? '') == 'accepted' ? 'selected' : '' ?>>Accepted</option>
-                                    <option value="preparing"  <?= ($row['kitchen_status'] ?? '') == 'preparing' ? 'selected' : '' ?>>Preparing</option>
-                                    <option value="dispatched" <?= ($row['kitchen_status'] ?? '') == 'dispatched' ? 'selected' : '' ?>>Dispatched</option>
-                                    <option value="completed"  <?= ($row['kitchen_status'] ?? '') == 'completed' ? 'selected' : '' ?>>Completed</option>
-                                </select>
-                                <button type="submit" name="update_kitchen_status" class="kitchen-update-btn">Update</button>
-                            </form>
-                        </td>
-                        
-                        <td style="font-size: 0.9em; color: #555;">
-                            <?= htmlspecialchars($row['order_time']) ?>
-                        </td>
-                    </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </tbody>
-        </table>
-        
-        <?php if (!empty($kitchenOrders)): ?>
-        <div class="kitchen-summary">
-            <h4>📊 Kitchen Status Summary</h4>
-            <div class="summary-stats">
-                <?php
-                $statusCounts = [
-                    'accepted' => 0,
-                    'preparing' => 0,
-                    'dispatched' => 0,
-                    'completed' => 0
-                ];
-                
-                foreach ($kitchenOrders as $order) {
-                    $status = $order['kitchen_status'] ?? 'accepted';
-                    if (isset($statusCounts[$status])) {
-                        $statusCounts[$status]++;
-                    }
-                }
-                ?>
-                <div class="summary-stat">
-                    <div style="color: #3498db;"><?= $statusCounts['accepted'] ?></div>
-                    <div>Accepted</div>
-                </div>
-                <div class="summary-stat">
-                    <div style="color: #f39c12;"><?= $statusCounts['preparing'] ?></div>
-                    <div>Preparing</div>
-                </div>
-                <div class="summary-stat">
-                    <div style="color: #27ae60;"><?= $statusCounts['dispatched'] ?></div>
-                    <div>Dispatched</div>
-                </div>
-                <div class="summary-stat">
-                    <div style="color: #7d3c98;"><?= $statusCounts['completed'] ?></div>
-                    <div>Completed</div>
-                </div>
-            </div>
-        </div>
-        <?php endif; ?>
-    </section>
+              
                 <?php elseif ($tab == 'inventory'): ?>
                     <section id="inventory-section">
                         <h2>Manage Inventory 📦</h2>
@@ -2215,71 +2046,136 @@ $customer_of_the_week = !empty($bestCustomers) ? $bestCustomers[0] : null;
                         </table>
                     </section>
 
-               <?php elseif ($tab == 'reservations'): ?>
-                    <section id="reservations-section">
-                        <h2>Recent Reservations 📅</h2>
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Reservation ID</th>
-                                    <th>Username</th>
-                                    <th>Date</th>
-                                    <th>Time</th>
-                                    <th>Status</th>
-                                    <th>Change Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php if (empty($reservations)): ?>
-                                    <tr><td colspan="6">No reservations found.</td></tr>
-                                <?php else: ?>
-                                    <?php foreach ($reservations as $reservation): ?>
-                                        <tr>
-                                            <td><?= htmlspecialchars($reservation['reservation_id']) ?></td>
-                                            <td><?= htmlspecialchars($reservation['username']) ?></td>
-                                            <td><?= htmlspecialchars($reservation['reservation_date']) ?></td>
-                                            <td><?= htmlspecialchars($reservation['reservation_time']) ?></td>
-                                            <td>
-                                                <?php 
-                                                $status = strtolower($reservation['status'] ?? 'pending');
-                                                $badge_class = 'badge-pending';
-                                                
-                                                if ($status === 'confirmed' || $status === 'accepted') {
-                                                    $badge_class = 'badge-confirmed';
-                                                } elseif ($status === 'rejected') {
-                                                    $badge_class = 'badge-cancelled';
-                                                } elseif ($status === 'completed') {
-                                                    $badge_class = 'badge-completed';
-                                                }
-                                                ?>
-                                                <span class="badge <?= $badge_class ?>">
-                                                    <?= ucfirst($status) ?>
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <form method="POST" style="display: flex; gap: 5px; align-items: center;">
-                                                    <input type="hidden" name="reservation_id" value="<?= htmlspecialchars($reservation['reservation_id']) ?>">
-                                                    
-                                                    <select name="new_status" class="status-select" onchange="this.form.submit()">
-                                                        <?php 
-                                                        $current_status = isset($reservation['status']) ? strtolower($reservation['status']) : 'pending'; 
-                                                        ?>
-                                                        <option value="pending"   <?= $current_status == 'pending' ? 'selected' : '' ?>>Pending</option>
-                                                        <option value="confirmed" <?= $current_status == 'confirmed' ? 'selected' : '' ?>>Confirmed</option>
-                                                        <option value="accepted"  <?= $current_status == 'accepted' ? 'selected' : '' ?>>Accepted</option>
-                                                        <option value="rejected"  <?= $current_status == 'rejected' ? 'selected' : '' ?>>Rejected</option>
-                                                        <option value="completed" <?= $current_status == 'completed' ? 'selected' : '' ?>>Completed</option>
-                                                    </select>
-                                                    
-                                                    <input type="hidden" name="update_reservation_status" value="1">
-                                                </form>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
-                            </tbody>
-                        </table>
-                    </section>
+            <?php elseif ($tab == 'reservations'): ?>
+    <section id="reservations-section">
+        <h2>Recent Reservations 📅</h2>
+        
+        <!-- Search Form for Reservations -->
+        <form action="admin-dashboard.php" method="get" class="search-form" style="margin-bottom: 20px;">
+            <input type="hidden" name="tab" value="reservations">
+            <input type="text" name="search_reservations" placeholder="Search by Username, Reservation ID, or Date..." 
+                   value="<?= htmlspecialchars($current_search_query ?? '') ?>" class="search-input">
+            <button type="submit" class="search-btn">🔍 Search</button>
+            <?php if (!empty($current_search_query ?? '')): ?>
+                <a href="admin-dashboard.php?tab=reservations" class="clear-search-btn">Clear</a>
+            <?php endif; ?>
+        </form>
+        
+        <div class="table-responsive">
+            <table class="reservations-table">
+                <thead>
+                    <tr>
+                        <th>Reservation ID</th>
+                        <th>Username</th>
+                        <th>Customer Name</th>
+                        <th>Table ID</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Party Size</th>
+                        <th>Status</th>
+                        <th>Change Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($reservations)): ?>
+                        <tr>
+                            <td colspan="9" style="text-align:center; padding: 20px;">
+                                No reservations found.
+                            </td>
+                        </tr>
+                    <?php else: ?>
+                        <?php foreach ($reservations as $reservation): ?>
+                            <tr>
+                                <td><strong>#<?= htmlspecialchars($reservation['reservation_id']) ?></strong></td>
+                                <td><?= htmlspecialchars($reservation['username'] ?? 'Guest') ?></td>
+                                <td>
+                                    <?php 
+                                    if (!empty($reservation['firstname']) || !empty($reservation['lastname'])) {
+                                        echo htmlspecialchars(trim($reservation['firstname'] . ' ' . $reservation['lastname']));
+                                    } else {
+                                        echo '—';
+                                    }
+                                    ?>
+                                </td>
+                                <td>Table <?= htmlspecialchars($reservation['table_id'] ?? '—') ?></td>
+                                <td><?= htmlspecialchars($reservation['reservation_date']) ?></td>
+                                <td><?= htmlspecialchars($reservation['reservation_time']) ?></td>
+                                <td><?= htmlspecialchars($reservation['party_size'] ?? '—') ?> persons</td>
+                                <td>
+                                    <?php 
+                                    $status = strtolower($reservation['status'] ?? 'pending');
+                                    $badge_class = 'badge-pending';
+                                    
+                                    if ($status === 'confirmed') {
+                                        $badge_class = 'badge-confirmed';
+                                    } elseif ($status === 'cancelled') {
+                                        $badge_class = 'badge-cancelled';
+                                    }
+                                    ?>
+                                    <span class="badge <?= $badge_class ?>">
+                                        <?= ucfirst($status) ?>
+                                    </span>
+                                </td>
+                                <td>
+                                    <form method="POST" style="display: flex; gap: 5px; align-items: center;">
+                                        <input type="hidden" name="reservation_id" value="<?= htmlspecialchars($reservation['reservation_id']) ?>">
+                                        
+                                        <select name="new_status" class="status-select">
+                                            <?php 
+                                            $current_status = isset($reservation['status']) ? strtolower($reservation['status']) : 'pending'; 
+                                            ?>
+                                            <option value="pending"   <?= $current_status == 'pending' ? 'selected' : '' ?>>Pending</option>
+                                            <option value="confirmed" <?= $current_status == 'confirmed' ? 'selected' : '' ?>>Confirmed</option>
+                                            <option value="cancelled" <?= $current_status == 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
+                                        </select>
+                                        
+                                        <button type="submit" name="update_reservation_status" class="update-status-btn">
+                                            Update
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Reservation Summary -->
+        <?php if (!empty($reservations)): ?>
+        <div class="reservation-summary">
+            <h4>📊 Reservation Status Summary</h4>
+            <div class="summary-stats">
+                <?php
+                $statusCounts = [
+                    'pending' => 0,
+                    'confirmed' => 0,
+                    'cancelled' => 0
+                ];
+                
+                foreach ($reservations as $reservation) {
+                    $status = strtolower($reservation['status'] ?? 'pending');
+                    if (isset($statusCounts[$status])) {
+                        $statusCounts[$status]++;
+                    }
+                }
+                ?>
+                <div class="summary-stat">
+                    <div style="color: #f59e0b;"><?= $statusCounts['pending'] ?></div>
+                    <div>Pending</div>
+                </div>
+                <div class="summary-stat">
+                    <div style="color: #10b981;"><?= $statusCounts['confirmed'] ?></div>
+                    <div>Confirmed</div>
+                </div>
+                <div class="summary-stat">
+                    <div style="color: #ef4444;"><?= $statusCounts['cancelled'] ?></div>
+                    <div>Cancelled</div>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
+    </section>
                 <?php endif; ?>
             </div>
         </main>

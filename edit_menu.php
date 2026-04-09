@@ -16,7 +16,7 @@ $message = '';
 // Check if an item ID is provided
 if (!isset($_GET['item_id']) || empty($_GET['item_id'])) {
     $message = "Error: No menu item specified.";
-    header("Location: admindashboard.php?tab=menu&message=" . urlencode($message));
+    header("Location: admin-dashboard.php?tab=menu&message=" . urlencode($message));
     exit();
 } else {
     $item_id = intval($_GET['item_id']);
@@ -81,7 +81,8 @@ if (!isset($_GET['item_id']) || empty($_GET['item_id'])) {
             
             if ($stmt->execute()) {
                 $message = "Menu item updated successfully!";
-                header("Location: admindashboard.php?tab=menu&message=" . urlencode($message));
+                // FIXED: Redirect to correct dashboard filename (with hyphen)
+                header("Location: admin-dashboard.php?tab=menu&message=" . urlencode($message));
                 exit();
             } else {
                 $message = "Error updating menu item: " . $stmt->error;
@@ -117,7 +118,8 @@ $conn->close();
 
 // If item not found, redirect back
 if (!$item) {
-    header("Location: admindashboard.php?tab=menu&message=" . urlencode($message));
+    // FIXED: Redirect to correct dashboard filename (with hyphen)
+    header("Location: admin-dashboard.php?tab=menu&message=" . urlencode($message));
     exit();
 }
 ?>
@@ -127,136 +129,16 @@ if (!$item) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Menu Item</title>
-    <link rel="stylesheet" href="styles/admindashboard.css">
-    <style>
-        .form-container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            background: #fff;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        }
-        
-        .form-group {
-            margin-bottom: 20px;
-        }
-        
-        .form-group label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: bold;
-            color: #333;
-        }
-        
-        .form-group input[type="text"],
-        .form-group input[type="number"],
-        .form-group select,
-        .form-group textarea {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 14px;
-        }
-        
-        .form-group textarea {
-            min-height: 100px;
-            resize: vertical;
-        }
-        
-        .form-group .checkbox-label {
-            display: flex;
-            align-items: center;
-        }
-        
-        .form-group .checkbox-label input {
-            margin-right: 10px;
-            transform: scale(1.2);
-        }
-        
-        .current-photo {
-            margin-top: 10px;
-            border: 1px solid #ddd;
-            padding: 10px;
-            border-radius: 4px;
-            background: #f9f9f9;
-        }
-        
-        .current-photo img {
-            max-width: 200px;
-            height: auto;
-            border-radius: 5px;
-        }
-        
-        .btn-container {
-            display: flex;
-            gap: 10px;
-            margin-top: 20px;
-        }
-        
-        button[type="submit"] {
-            background: #007bff;
-            color: white;
-            padding: 12px 24px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 16px;
-            flex: 1;
-        }
-        
-        button[type="submit"]:hover {
-            background: #0056b3;
-        }
-        
-        .btn-cancel {
-            background: #6c757d;
-            color: white;
-            padding: 12px 24px;
-            text-decoration: none;
-            border-radius: 4px;
-            display: inline-block;
-            text-align: center;
-            flex: 1;
-        }
-        
-        .btn-cancel:hover {
-            background: #545b62;
-        }
-        
-        .message {
-            padding: 10px;
-            margin-bottom: 20px;
-            border-radius: 4px;
-        }
-        
-        .message.error {
-            background: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
-        }
-        
-        .message.success {
-            background: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
-        }
-        
-        h2 {
-            color: #333;
-            margin-bottom: 20px;
-            border-bottom: 2px solid #007bff;
-            padding-bottom: 10px;
-        }
-    </style>
+    <link rel="stylesheet" href="styles/edit_files.css">
+   
 </head>
 <body>
     <header class="page-header">
         <h1>Edit Menu Item</h1>
         <div class="user-info">
-            <p>Logged in as: <strong><?= htmlspecialchars($_SESSION['username'] ?? 'Admin') ?></strong></p>
-            <a href="admindashboard.php?tab=menu" class="logout-btn">Back to Dashboard</a>
+            
+            <!-- FIXED: Redirect to correct dashboard filename (with hyphen) -->
+            <a href="admin-dashboard.php?tab=menu" class="logout-btn">Back to Dashboard</a>
             <a href="logout.php" class="logout-btn">Logout</a>
         </div>
     </header>
@@ -337,14 +219,16 @@ if (!$item) {
                                 
                                 <div class="btn-container">
                                     <button type="submit">Update Item</button>
-                                    <a href="admindashboard.php?tab=menu" class="btn-cancel">Cancel</a>
+                                    <!-- FIXED: Redirect to correct dashboard filename (with hyphen) -->
+                                    <a href="admin-dashboard.php?tab=menu" class="btn-cancel">Cancel</a>
                                 </div>
                             </form>
                         </div>
                     </section>
                 <?php else: ?>
                     <p class="message error">Menu item not found or invalid ID.</p>
-                    <a href="admindashboard.php?tab=menu" class="btn-cancel">Back to Menu</a>
+                    <!-- FIXED: Redirect to correct dashboard filename (with hyphen) -->
+                    <a href="admin-dashboard.php?tab=menu" class="btn-cancel">Back to Menu</a>
                 <?php endif; ?>
             </div>
         </main>

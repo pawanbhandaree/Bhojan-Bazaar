@@ -793,3 +793,66 @@ style.textContent = `
     }
 `;
 document.head.appendChild(style);
+
+const paymentFilterBtns = document.querySelectorAll('.payment-filter-btn');
+const paymentCards = document.querySelectorAll('.payment-card');
+
+if (paymentFilterBtns.length > 0) {
+    paymentFilterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            paymentFilterBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            const filterValue = btn.getAttribute('data-payment-filter');
+            
+            paymentCards.forEach(card => {
+                const cardStatus = card.getAttribute('data-payment-status');
+                if (filterValue === 'all') {
+                    card.style.display = 'block';
+                } else if (cardStatus === filterValue) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+    });
+}
+
+// ========== PAYMENT HISTORY TAB FILTER FUNCTIONALITY ==========
+(function() {
+    'use strict';
+    
+    function initPaymentFilters() {
+        const paymentFilterBtns = document.querySelectorAll('.payment-filter-btn');
+        const paymentCards = document.querySelectorAll('.payment-card');
+
+        if (paymentFilterBtns.length === 0) return;
+
+        paymentFilterBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                paymentFilterBtns.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                const filterValue = this.getAttribute('data-payment-filter');
+                
+                paymentCards.forEach(card => {
+                    const cardStatus = card.getAttribute('data-payment-status');
+                    if (filterValue === 'all') {
+                        card.style.display = 'block';
+                    } else if (cardStatus === filterValue) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            });
+        });
+    }
+    
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initPaymentFilters);
+    } else {
+        initPaymentFilters();
+    }
+})();

@@ -263,10 +263,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && (isset($_POST['submit_dinein_order']
                 
                 // 3. If delivery, insert into delivery_orders with delivery charge
                 if ($order_type === 'delivery') {
-                    $sql_delivery = "INSERT INTO delivery_orders (order_id, delivery_address, delivery_status, delivery_charge) 
-                                    VALUES (?, ?, 'pending', ?)";
+                    $sql_delivery = "INSERT INTO delivery_orders (order_id, user_id, delivery_address, delivery_status, delivery_charge) 
+                                    VALUES (?, ?, ?, 'pending', ?)";
                     $stmt_delivery = $conn->prepare($sql_delivery);
-                    $stmt_delivery->bind_param("isd", $order_id, $delivery_address, $delivery_charge);
+                    $stmt_delivery->bind_param("iisd", $order_id, $user_id, $delivery_address, $delivery_charge);
                     if (!$stmt_delivery->execute()) {
                         throw new Exception("Could not create delivery details.");
                     }
@@ -437,6 +437,167 @@ if ($user_id) {
         $stmt_active_orders->close();
     }
 }
+
+// ================= FETCH PAYMENT HISTORY WITH ORDERED ITEMS (FIXED) =================
+$payment_history = [];
+$total_spent = 0;
+$total_transactions = 0;
+$completed_count = 0;
+$pending_count = 0;
+
+if ($user_id) {
+    // Fetch payments and their associated orders
+    $sql_payments = "SELECT 
+                        p.payment_id,
+                        p.amount,
+                        p.payment_method,
+                        p.status as payment_status,
+                        p.created_at as payment_date,
+                        p.pidx as transaction_id,
+                        p.order_ids,
+                        p.order_id as single_order_id
+                    FROM payments p
+                    WHERE p.user_id = ?
+                    ORDER BY p.created_at DESC";
+    
+    $stmt_payments = $conn->prepare($sql_payments);
+    $stmt_payments->bind_param("i", $user_id);
+    $stmt_payments->execute();
+    $result_payments = $stmt_payments->get_result();
+    
+    while ($payment = $result_payments->fetch_assoc()) {
+        $payment_status = strtolower(trim($payment['payment_status']));
+        
+        $order_ids = [];
+        $payment_total = floatval($payment['amount']);
+        
+        // Determine which order(s) this payment is for
+        if (!empty($payment['order_ids'])) {
+            // Multiple orders in one payment (comma separated)
+            $order_ids = array_map('trim', explode(',', $payment['order_ids']));
+        } elseif (!empty($payment['single_order_id'])) {
+            // Single order payment
+            $order_ids = [$payment['single_order_id']];
+        }
+        
+        $orders_data = [];
+        $all_items = [];
+        $order_total_sum = 0;
+        $has_paid_order = false;
+        
+        foreach ($order_ids as $oid) {
+            // Fetch order details including payment_status from orders table
+            $sql_order_detail = "SELECT 
+                                    o.order_id,
+                                    o.order_type,
+                                    o.order_time,
+                                    o.status as order_status,
+                                    o.payment_status as order_payment_status,
+                                    d.delivery_address,
+                                    d.delivery_status,
+                                    COALESCE(d.delivery_charge, 0) as delivery_charge
+                                FROM orders o
+                                LEFT JOIN delivery_orders d ON o.order_id = d.order_id
+                                WHERE o.order_id = ? AND o.user_id = ?";
+            
+            $stmt_order_detail = $conn->prepare($sql_order_detail);
+            $stmt_order_detail->bind_param("ii", $oid, $user_id);
+            $stmt_order_detail->execute();
+            $order_detail = $stmt_order_detail->get_result()->fetch_assoc();
+            $stmt_order_detail->close();
+            
+            if ($order_detail) {
+                // Check if order has been paid (from orders table)
+                if ($order_detail['order_payment_status'] == 'paid') {
+                    $has_paid_order = true;
+                }
+                
+                // Fetch items for this order
+                $sql_items = "SELECT 
+                                mi.name, 
+                                oi.quantity, 
+                                mi.price, 
+                                (oi.quantity * mi.price) as item_total 
+                            FROM order_items oi 
+                            JOIN menu_item mi ON oi.item_id = mi.item_id 
+                            WHERE oi.order_id = ?";
+                $stmt_items = $conn->prepare($sql_items);
+                $stmt_items->bind_param("i", $oid);
+                $stmt_items->execute();
+                $result_items = $stmt_items->get_result();
+                
+                $items_list = [];
+                $order_subtotal = 0;
+                while ($item = $result_items->fetch_assoc()) {
+                    $items_list[] = [
+                        'name' => $item['name'],
+                        'quantity' => $item['quantity'],
+                        'price' => floatval($item['price']),
+                        'item_total' => floatval($item['item_total'])
+                    ];
+                    $order_subtotal += floatval($item['item_total']);
+                    $all_items[] = $item['name'] . ' (x' . $item['quantity'] . ')';
+                }
+                $stmt_items->close();
+                
+                // Add delivery charge if applicable
+                $delivery_charge = floatval($order_detail['delivery_charge'] ?? 0);
+                $order_total_with_charge = $order_subtotal + $delivery_charge;
+                $order_total_sum += $order_total_with_charge;
+                
+                $orders_data[] = [
+                    'order_id' => $oid,
+                    'order_type' => $order_detail['order_type'],
+                    'order_time' => $order_detail['order_time'],
+                    'order_status' => $order_detail['order_status'],
+                    'order_payment_status' => $order_detail['order_payment_status'],
+                    'delivery_address' => $order_detail['delivery_address'] ?? null,
+                    'delivery_status' => $order_detail['delivery_status'] ?? null,
+                    'delivery_charge' => $delivery_charge,
+                    'items' => $items_list,
+                    'subtotal' => $order_subtotal,
+                    'total' => $order_total_with_charge
+                ];
+            }
+        }
+        
+        // Determine final payment status
+        $final_payment_status = $payment_status;
+        if ($payment_status == 'completed' || $payment_status == 'complete') {
+            $final_payment_status = 'completed';
+        } elseif ($has_paid_order) {
+            $final_payment_status = 'completed';
+        } elseif (empty($order_ids)) {
+            $final_payment_status = $payment_status;
+        } else {
+            $final_payment_status = 'pending';
+        }
+        
+        // Calculate totals
+        if ($final_payment_status == 'completed') {
+            $total_spent += $payment_total;
+            $completed_count++;
+        } else {
+            $pending_count++;
+        }
+        $total_transactions++;
+        
+        $payment_history[] = [
+            'payment_id' => $payment['payment_id'],
+            'amount' => $payment_total,
+            'payment_method' => $payment['payment_method'],
+            'payment_status' => $final_payment_status,
+            'payment_date' => $payment['payment_date'],
+            'transaction_id' => $payment['transaction_id'],
+            'order_ids' => $order_ids,
+            'orders_data' => $orders_data,
+            'all_items' => !empty($all_items) ? implode(', ', array_unique($all_items)) : 'No items',
+            'total_items_count' => count($all_items)
+        ];
+    }
+    $stmt_payments->close();
+}
+
 // ================= FETCH ACTIVE RESERVATIONS =================
 $active_reservations = [];
 if ($user_id) {
@@ -620,8 +781,165 @@ $conn->close();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Restaurant Order & Reservation Dashboard</title>
-    <link rel="stylesheet" href="styles/customer-dashboard.css">
+    <link rel="stylesheet" href="styles/customer-dashboard__.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Payment History Tab CSS - Only for this tab -->
+    <link rel="stylesheet" href="styles/payment-history.css">
+    <style>
+        /* Payment History Tab Styles */
+        .payment-history-container {
+            padding: 20px 0;
+        }
+        .payment-filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        .payment-filter-btn {
+            padding: 8px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .payment-filter-btn:hover, .payment-filter-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        .payment-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+        .payment-card:hover {
+            transform: translateY(-3px);
+        }
+        .payment-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .payment-header h4 {
+            margin: 0;
+            font-size: 18px;
+        }
+        .payment-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-completed {
+            background: #d4edda;
+            color: #155724;
+        }
+        .badge-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .payment-body {
+            padding: 20px;
+        }
+        .order-detail {
+            border: 1px solid #eee;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: #f9f9f9;
+        }
+        .order-detail:last-child {
+            margin-bottom: 0;
+        }
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+        .order-id {
+            font-weight: bold;
+            color: #667eea;
+        }
+        .order-type {
+            font-size: 12px;
+            padding: 3px 10px;
+            border-radius: 15px;
+            background: #e0e0e0;
+        }
+        .order-type.dine-in { background: #d4edda; color: #155724; }
+        .order-type.delivery { background: #d1ecf1; color: #0c5460; }
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        .items-table th, .items-table td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .items-table th {
+            background: #f0f0f0;
+            font-weight: 600;
+        }
+        .order-total {
+            text-align: right;
+            font-weight: bold;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #ddd;
+        }
+        .delivery-info {
+            background: #e8f4fd;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        .empty-state-payment {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+            background: #f9f9f9;
+            border-radius: 15px;
+        }
+        .payment-summary {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+        }
+        .summary-stat {
+            text-align: center;
+        }
+        .summary-stat .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .summary-stat .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+    </style>
 </head>
 <body>
 
@@ -633,9 +951,10 @@ $conn->close();
     <ul>
         <li><a href="#dine-in-tab" class="tab-link active" data-tab="dine-in-tab">Dine-In Order</a></li>
         <li><a href="#delivery-tab" class="tab-link" data-tab="delivery-tab">Delivery Order</a></li>
-        <li><a href="#active-orders-tab" class="tab-link" data-tab="active-orders-tab">My Active Orders</a></li>
+        <li><a href="#active-orders-tab" class="tab-link" data-tab="active-orders-tab">Active Orders</a></li>
         <li><a href="#reserve-table-tab" class="tab-link" data-tab="reserve-table-tab">Reserve Table</a></li>
-        <li><a href="#active-reservations-tab" class="tab-link" data-tab="active-reservations-tab">My Reservations</a></li>
+        <li><a href="#active-reservations-tab" class="tab-link" data-tab="active-reservations-tab">Reservations</a></li>
+        <li><a href="#payment-history-tab" class="tab-link" data-tab="payment-history-tab">Payment History & Items</a></li>
         <li><a href="edit_customer_profile.php" class="secondary-link">Edit Profile</a></li>
         <li>
             <a href="delete_customer_profile.php" class="secondary-link delete-link"
@@ -1251,9 +1570,187 @@ $conn->close();
                 <?php endif; ?>
             </div>
         </div>
+
+        <!-- Payment History & Ordered Items Tab (FIXED) -->
+        <div id="payment-history-tab" class="tab-content card">
+            <h2>💰 Payment History & Ordered Items</h2>
+            
+            <div class="payment-history-container">
+                <!-- Payment Summary Cards -->
+                <div class="payment-summary">
+                    <div class="summary-stat">
+                        <div class="stat-value">NPR <?= number_format($total_spent, 2) ?></div>
+                        <div class="stat-label">Total Spent</div>
+                    </div>
+                    <div class="summary-stat">
+                        <div class="stat-value"><?= $total_transactions ?></div>
+                        <div class="stat-label">Transactions</div>
+                    </div>
+                    <div class="summary-stat">
+                        <div class="stat-value"><?= $completed_count ?></div>
+                        <div class="stat-label">Completed</div>
+                    </div>
+                    <div class="summary-stat">
+                        <div class="stat-value"><?= $pending_count ?></div>
+                        <div class="stat-label">Pending</div>
+                    </div>
+                </div>
+                
+                <!-- Filter Buttons -->
+                <div class="payment-filters">
+                    <button class="payment-filter-btn active" data-payment-filter="all">All</button>
+                    <button class="payment-filter-btn" data-payment-filter="completed">Completed ✅</button>
+                    <button class="payment-filter-btn" data-payment-filter="pending">Pending ⏳</button>
+                </div>
+                
+                <?php if (empty($payment_history)): ?>
+                    <div class="empty-state-payment">
+                        <p>No payment history found.</p>
+                        <p style="margin-top: 10px;">Place an order and complete payment to see your history here.</p>
+                    </div>
+                <?php else: ?>
+                    <?php foreach ($payment_history as $payment): ?>
+                        <div class="payment-card" data-payment-status="<?= $payment['payment_status'] ?>">
+                            <div class="payment-header">
+                                <div>
+                                    <h4>Payment #<?= $payment['payment_id'] ?></h4>
+                                    <small style="opacity: 0.8;"><?= date('Y-m-d H:i A', strtotime($payment['payment_date'])) ?></small>
+                                </div>
+                                <span class="payment-badge badge-<?= $payment['payment_status'] ?>">
+                                    <?php if ($payment['payment_status'] == 'completed'): ?>
+                                        ✅ Completed
+                                    <?php else: ?>
+                                        ⏳ Pending Payment
+                                    <?php endif; ?>
+                                </span>
+                            </div>
+                            <div class="payment-body">
+                                <div style="margin-bottom: 15px;">
+                                    <strong>💰 Amount:</strong> <span style="color: #28a745; font-size: 18px;">NPR <?= number_format($payment['amount'], 2) ?></span><br>
+                                    <strong>💳 Method:</strong> <?= ucfirst($payment['payment_method'] ?? 'N/A') ?><br>
+                                    <?php if ($payment['transaction_id']): ?>
+                                        <strong>🆔 Transaction:</strong> <code><?= htmlspecialchars($payment['transaction_id']) ?></code>
+                                    <?php endif; ?>
+                                </div>
+                                
+                                <hr>
+                                
+                                <h4>📋 Order Details (<?= count($payment['orders_data']) ?> order(s))</h4>
+                                
+                                <?php foreach ($payment['orders_data'] as $order): ?>
+                                    <div class="order-detail" style="border-left: 4px solid <?= $order['order_payment_status'] == 'paid' ? '#28a745' : '#dc3545' ?>;">
+                                        <div class="order-header">
+                                            <div>
+                                                <span class="order-id">Order #<?= $order['order_id'] ?></span>
+                                                <?php if ($order['order_payment_status'] == 'paid'): ?>
+                                                    <span style="background: #d4edda; color: #155724; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-left: 8px;">✓ Paid</span>
+                                                <?php else: ?>
+                                                    <span style="background: #fff3cd; color: #856404; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-left: 8px;">⚠️ Unpaid</span>
+                                                <?php endif; ?>
+                                            </div>
+                                            <span class="order-type <?= $order['order_type'] ?>"><?= ucfirst($order['order_type']) ?></span>
+                                        </div>
+                                        
+                                        <p style="margin: 5px 0; font-size: 12px; color: #666;">
+                                            📅 <?= date('Y-m-d H:i A', strtotime($order['order_time'])) ?>
+                                        </p>
+                                        
+                                        <?php if ($order['delivery_address']): ?>
+                                            <div class="delivery-info">
+                                                <strong>📍 Delivery Address:</strong> <?= htmlspecialchars($order['delivery_address']) ?><br>
+                                                <strong>🚚 Delivery Status:</strong> 
+                                                <?php
+                                                $delivery_status = $order['delivery_status'] ?? 'pending';
+                                                $status_icon = $delivery_status == 'delivered' ? '✅' : ($delivery_status == 'out_for_delivery' ? '🚚' : '⏳');
+                                                ?>
+                                                <span><?= $status_icon ?> <?= ucfirst(str_replace('_', ' ', $delivery_status)) ?></span>
+                                                <?php if ($order['delivery_charge'] > 0): ?>
+                                                    <br><strong>🚚 Delivery Charge:</strong> NPR <?= number_format($order['delivery_charge'], 2) ?>
+                                                <?php endif; ?>
+                                            </div>
+                                        <?php endif; ?>
+                                        
+                                        <table class="items-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Item Name</th>
+                                                    <th style="text-align: center;">Qty</th>
+                                                    <th style="text-align: right;">Price</th>
+                                                    <th style="text-align: right;">Subtotal</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <?php foreach ($order['items'] as $item): ?>
+                                                    <tr>
+                                                        <td><?= htmlspecialchars($item['name']) ?></td>
+                                                        <td style="text-align: center;"><?= $item['quantity'] ?></td>
+                                                        <td style="text-align: right;">NPR <?= number_format($item['price'], 2) ?></td>
+                                                        <td style="text-align: right;">NPR <?= number_format($item['item_total'], 2) ?></td>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            </tbody>
+                                            <tfoot>
+                                                <tr style="background: #f8f9fa;">
+                                                    <td colspan="3" style="text-align: right;"><strong>Subtotal:</strong></td>
+                                                    <td style="text-align: right;"><strong>NPR <?= number_format($order['subtotal'], 2) ?></strong></td>
+                                                </tr>
+                                                <?php if ($order['delivery_charge'] > 0): ?>
+                                                <tr style="background: #f8f9fa;">
+                                                    <td colspan="3" style="text-align: right;"><strong>Delivery Charge:</strong></td>
+                                                    <td style="text-align: right;"><strong>NPR <?= number_format($order['delivery_charge'], 2) ?></strong></td>
+                                                </tr>
+                                                <?php endif; ?>
+                                                <tr style="background: #e9ecef;">
+                                                    <td colspan="3" style="text-align: right;"><strong>Order Total:</strong></td>
+                                                    <td style="text-align: right;">
+                                                        <strong style="color: #28a745; font-size: 16px;">
+                                                            NPR <?= number_format($order['total'], 2) ?>
+                                                        </strong>
+                                                    </td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+        </div>
     </div>
 
     <script src="scripts/customer-dashboard_.js"></script>
-    
+    <!-- Payment History Tab JS - Only for this tab -->
+    <script src="scripts/payment-history.js"></script>
+    <script>
+        // Payment history filter (fallback if external JS not loaded)
+        document.addEventListener('DOMContentLoaded', function() {
+            const paymentFilterBtns = document.querySelectorAll('.payment-filter-btn');
+            const paymentCards = document.querySelectorAll('.payment-card');
+            
+            if (paymentFilterBtns.length > 0) {
+                paymentFilterBtns.forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        paymentFilterBtns.forEach(b => b.classList.remove('active'));
+                        this.classList.add('active');
+                        
+                        const filterValue = this.getAttribute('data-payment-filter');
+                        
+                        paymentCards.forEach(card => {
+                            const cardStatus = card.getAttribute('data-payment-status');
+                            if (filterValue === 'all') {
+                                card.style.display = 'block';
+                            } else if (cardStatus === filterValue) {
+                                card.style.display = 'block';
+                            } else {
+                                card.style.display = 'none';
+                            }
+                        });
+                    });
+                });
+            }
+        });
+    </script>
 </body>
 </html>

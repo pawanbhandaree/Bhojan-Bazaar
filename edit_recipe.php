@@ -34,7 +34,7 @@ if ($recipe_id > 0) {
 
 // If recipe not found, redirect
 if (!$recipe) {
-    header("Location: admindashboard.php?tab=manage_recipes");
+    header("Location: admin-dashboard.php?tab=manage_recipes");
     exit();
 }
 
@@ -95,145 +95,21 @@ $conn->close();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Recipe - Admin Dashboard</title>
-    <link rel="stylesheet" href="styles/admindashboard.css">
-    <style>
-        .edit-recipe-container {
-            max-width: 600px;
-            margin: 50px auto;
-            padding: 30px;
-            background-color: white;
-            border-radius: 10px;
-            box-shadow: 0 0 20px rgba(0,0,0,0.1);
-        }
-        
-        .edit-recipe-container h1 {
-            color: #333;
-            margin-bottom: 30px;
-            padding-bottom: 15px;
-            border-bottom: 2px solid #007bff;
-        }
-        
-        .recipe-info-box {
-            background-color: #f8f9fa;
-            padding: 15px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-            border-left: 4px solid #007bff;
-        }
-        
-        .recipe-info-box p {
-            margin: 5px 0;
-            color: #555;
-        }
-        
-        .form-group {
-            margin-bottom: 20px;
-        }
-        
-        .form-group label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: bold;
-            color: #333;
-        }
-        
-        .form-group input[type="number"],
-        .form-group input[type="text"],
-        .form-group select {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            font-size: 16px;
-        }
-        
-        .form-group input[readonly] {
-            background-color: #e9ecef;
-            cursor: not-allowed;
-        }
-        
-        .form-actions {
-            display: flex;
-            gap: 15px;
-            margin-top: 30px;
-        }
-        
-        .btn {
-            padding: 12px 25px;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 16px;
-            font-weight: bold;
-            transition: background-color 0.3s;
-            flex: 1;
-            text-align: center;
-            text-decoration: none;
-            display: inline-block;
-        }
-        
-        .btn-primary {
-            background-color: #007bff;
-            color: white;
-        }
-        
-        .btn-primary:hover {
-            background-color: #0056b3;
-        }
-        
-        .btn-secondary {
-            background-color: #6c757d;
-            color: white;
-        }
-        
-        .btn-secondary:hover {
-            background-color: #545b62;
-        }
-        
-        .message-container {
-            padding: 15px;
-            margin-bottom: 20px;
-            border-radius: 5px;
-            font-weight: bold;
-        }
-        
-        .success {
-            background-color: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
-        }
-        
-        .error {
-            background-color: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
-        }
-        
-        .back-link {
-            display: inline-block;
-            margin-bottom: 20px;
-            color: #007bff;
-            text-decoration: none;
-            font-weight: bold;
-        }
-        
-        .back-link:hover {
-            text-decoration: underline;
-        }
-    </style>
+    <link rel="stylesheet" href="styles/edit_files.css">
+   
 </head>
 <body>
     <header class="page-header">
         <h1>BhojanBazaar Admin Dashboard</h1>
         <div class="user-info">
             <span>Welcome, <?= htmlspecialchars($_SESSION['username'] ?? 'Admin') ?>!</span>
-            <a href="admindashboard.php" class="edit-profile-btn">Back to Dashboard</a>
+            <a href="admin-dashboard.php" class="edit-profile-btn">Back to Dashboard</a>
             <a href="logout.php" class="logout-btn">Logout</a>
         </div>
     </header>
 
     <div class="edit-recipe-container">
-        <a href="admindashboard.php?tab=manage_recipes" class="back-link">← Back to Manage Recipes</a>
+        <a href="admin-dashboard.php?tab=manage_recipes" class="back-link">← Back to Manage Recipes</a>
         
         <h1>Edit Recipe Item</h1>
         

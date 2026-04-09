@@ -22,11 +22,15 @@ if (isset($_POST['update_inventory'])) {
     $stmt->bind_param("sisii", $name, $quantity, $unit, $minimum_level, $id);
     $stmt->execute();
 
-    header("Location: admindashboard.php?tab=inventory");
+    header("Location: admin-dashboard.php?tab=inventory");
     exit;
 }
 ?>
-
+<html>
+        <head>
+            <link rel="stylesheet" href="styles/edit_files.css">
+</head>
+<body>
 <h2>Edit Inventory Item</h2>
 
 <form method="post">
@@ -37,3 +41,5 @@ if (isset($_POST['update_inventory'])) {
 
     <button type="submit" name="update_inventory">Update</button>
 </form>
+</body>
+</html>

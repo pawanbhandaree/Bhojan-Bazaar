@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Jan 29, 2026 at 02:12 AM
+-- Generation Time: Apr 07, 2026 at 08:52 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -45,7 +45,15 @@ INSERT INTO `delivery_orders` (`delivery_id`, `order_id`, `user_id`, `delivery_a
 (1, 4, NULL, 'jhapa', 0.00, 'pending', '2026-01-27 16:53:41'),
 (2, 5, NULL, 'Birtamode', 0.00, 'pending', '2026-01-28 11:36:07'),
 (3, 7, NULL, 'jhapa', 0.00, 'pending', '2026-01-28 16:18:16'),
-(4, 9, NULL, 'ffff', 0.00, 'pending', '2026-01-28 16:40:20');
+(4, 9, NULL, 'ffff', 0.00, 'pending', '2026-01-28 16:40:20'),
+(5, 10, NULL, 'Jhapa', 200.00, 'pending', '2026-01-29 10:34:14'),
+(6, 11, NULL, 'Jhapa', 200.00, 'pending', '2026-01-29 10:35:26'),
+(7, 12, 5, 'Kankai', 200.00, 'out_for_delivery', '2026-01-29 10:51:13'),
+(8, 13, NULL, 'ffffff', 200.00, 'pending', '2026-01-29 10:58:50'),
+(9, 14, NULL, 'Ranibirta', 200.00, 'pending', '2026-01-29 11:07:55'),
+(10, 16, NULL, 'Jhapa', 200.00, 'pending', '2026-03-28 03:26:13'),
+(11, 18, 4, 'btm', 200.00, 'out_for_delivery', '2026-04-07 06:14:48'),
+(12, 20, 5, 'btm', 200.00, 'out_for_delivery', '2026-04-07 06:14:56');
 
 -- --------------------------------------------------------
 
@@ -82,16 +90,16 @@ INSERT INTO `inventory` (`inventory_id`, `name`, `quantity`, `unit`, `minimum_le
 (12, 'Green Onions', 1.9700, 'bunches', 1, '2026-01-20 16:02:12', NULL),
 (13, 'Hamburger Buns', 96.0000, 'units', 20, '2026-01-06 15:52:02', NULL),
 (14, 'Croutons', 4.9800, 'kg', 1, '2026-01-21 04:15:26', NULL),
-(15, 'Noodles (Ramen Base)', 39.5500, 'kg', 10, '2026-01-20 16:02:12', NULL),
+(15, 'Noodles (Ramen Base)', 39.0000, 'kg', 10, '2026-04-01 02:05:17', NULL),
 (16, 'Broth Base (Concentrate)', 14.4000, 'liters', 6, '2026-01-20 16:02:12', NULL),
 (17, 'Chili Paste (Spicy Ramen)', 4.9400, 'kg', 1, '2026-01-20 16:02:12', NULL),
 (18, 'Chocolate (Dark)', 8.0000, 'kg', 2, '2026-01-06 08:43:20', NULL),
 (19, 'Caesar Dressing', 9.9500, 'liters', 3, '2026-01-21 04:15:26', NULL),
-(20, 'Parmesan Cheese (Grated)', 4.9900, 'kg', 1, '2026-01-21 04:15:26', NULL),
+(20, 'Parmesan Cheese (Grated)', 4.0000, 'kg', 2, '2026-02-20 04:24:48', NULL),
 (21, 'Milk (Dairy)', 29.4000, 'liters', 10, '2026-01-28 12:46:42', NULL),
-(22, 'Coffee Beans (Whole)', 111.4300, 'kg', 5, '2026-01-28 16:18:16', NULL),
+(22, 'Coffee Beans (Whole)', 89.9300, 'kg', 5, '2026-04-07 06:48:53', NULL),
 (23, 'Tea Bags (Black)', 500.0000, 'units', 100, '2026-01-06 08:43:20', NULL),
-(24, 'Water (Bottled)', 49.8600, 'units', 10, '2026-01-28 16:18:16', NULL);
+(24, 'Water (Bottled)', 49.8300, 'units', 10, '2026-04-07 06:48:53', NULL);
 
 -- --------------------------------------------------------
 
@@ -120,17 +128,17 @@ INSERT INTO `menu_item` (`item_id`, `name`, `description`, `price`, `old_price`,
 (2, 'Thakali Thali (Mutton)', 'Authentic Himalayan set featuring buckwheat, black lentils, fermented greens, and spicy mutton curry.', 400.00, 460.00, 'thakali', 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:13:04'),
 (3, 'Mixed Chowmin', 'Savory stir-fried noodles tossed with fresh seasonal vegetables and tender shredded chicken.', 100.00, 150.00, 'lunch', 'https://images.unsplash.com/photo-1585032226651-759b368d7246?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:13:57'),
 (4, 'Vegetable MoMo', 'Hand-crafted steamed dumplings filled with a blend of finely chopped garden vegetables and spices.', 90.00, 120.00, 'lunch', 'https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:15:03'),
-(5, 'Veg Spring Rolls', 'Golden crispy fried rolls stuffed with seasoned glass noodles and julienned vegetables', 200.00, 225.00, 'chinese', 'https://images.unsplash.com/photo-1542103328-3482a5a39798?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:16:37'),
+(5, 'Veg Spring Rolls', 'Golden crispy fried rolls stuffed with seasoned glass noodles and julienned vegetables', 200.00, 225.00, 'chinese', 'images/menus/menu_69cc7647551a18.42570124.jpeg', 1, '2026-01-06 07:16:37'),
 (6, 'Paneer Butter Masala', 'Soft cottage cheese cubes simmered in a rich, velvety tomato and butter-based aromatic gravy.', 140.00, 175.00, 'indian', 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:18:14'),
-(7, 'Chicken Biryani', 'Fragrant long-grain basmati rice layered with saffron and succulent pieces of slow-cooked spiced chicken.', 350.00, 400.00, 'indian', 'https://images.unsplash.com/photo-1563379091339-03b21bc4a4f8?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:19:17'),
-(8, 'Samosa Chat', 'Tangy street snack featuring crushed samosas topped with spicy chickpeas, yogurt, and tamarind chutney.', 150.00, 200.00, 'snacks', 'https://images.unsplash.com/photo-1601050638949-246795574c8a?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:20:41'),
+(7, 'Chicken Biryani', 'Fragrant long-grain basmati rice layered with saffron and succulent pieces of slow-cooked spiced chicken.', 350.00, 400.00, 'indian', 'images/menus/menu_69cc77a1568a13.17836903.jpeg', 1, '2026-01-06 07:19:17'),
+(8, 'Samosa Chat', 'Tangy street snack featuring crushed samosas topped with spicy chickpeas, yogurt, and tamarind chutney.', 150.00, 200.00, 'snacks', 'images/menus/menu_69cc77f372cc58.77716444.jpeg', 1, '2026-01-06 07:20:41'),
 (9, 'Aaloo Tiki', 'Spiced, pan-fried crispy potato patties served with refreshing handmade mint and coriander chutney.', 200.00, 225.00, 'snacks', 'https://images.unsplash.com/photo-1589647363585-f4a7d3877b10?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:21:45'),
 (10, 'Chicken Thukpa', 'A hearty Himalayan noodle soup served with pulled chicken, fresh seasonal vegetables, and a flavorful, spiced broth.', 250.00, 280.00, 'lunch', 'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:23:24'),
 (11, 'Thakali Veg Thali', 'A traditional balanced platter featuring aromatic Basmati rice, black lentil soup (daal), fermented leafy greens (gundruk), spicy potato stir-fry, and homemade tomato chutney.', 200.00, 220.00, 'thakali', 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:25:25'),
 (12, 'Thakali Chicken Thali', 'The ultimate Thakali experience featuring local-style chicken curry cooked in traditional spices, served with rice, lentils, and assorted Himalayan sides.', 300.00, 340.00, 'thakali', 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:26:39'),
 (13, 'Veg Biryani', 'A fragrant and colorful Basmati rice dish cooked with assorted garden vegetables, aromatic saffron, and a blend of traditional Indian spices. Served with creamy raita.', 250.00, 280.00, 'indian', 'https://images.unsplash.com/photo-1543339308-43e59d6b73a6?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:28:33'),
 (14, 'Masala Tea', 'Traditional Himalayan milk tea slow-brewed with fresh ginger, green cardamom, and cinnamon.', 80.00, 100.00, 'drinks', 'https://images.unsplash.com/photo-1561336313-0bd5e0b27ec8?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:33:34'),
-(15, 'Mango Lassi', 'Refreshing chilled yogurt drink blended with ripe tropical mango pulp and a touch of honey.', 180.00, 200.00, 'drinks', 'https://images.unsplash.com/photo-1571006682883-77243c983693?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:34:45'),
+(15, 'Mango Lassi', 'Refreshing chilled yogurt drink blended with ripe tropical mango pulp and a touch of honey.', 180.00, 200.00, 'drinks', 'images/menus/menu_69cc7828b6c4a8.47208376.jpeg', 1, '2026-01-06 07:34:45'),
 (16, 'Black Coffee', 'A bold and aromatic cup of freshly brewed black coffee made from premium roasted coffee beans. Served without milk or sugar to preserve its rich flavor, natural bitterness, and energizing aroma. Perfect for true coffee lovers who enjoy a strong and authentic coffee experience.', 100.00, 120.00, 'drinks', 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:38:26'),
 (17, 'Milk Coffee', 'A smooth and comforting blend of freshly brewed coffee mixed with warm milk for a creamy and balanced taste. Lightly frothy and rich in flavor, this milk coffee is perfect for those who prefer a softer, mellow coffee experience with a touch of natural sweetness.', 200.00, 220.00, 'drinks', 'https://images.unsplash.com/photo-1541167760496-1628856ab772?q=80&w=400&auto=format&fit=crop', 1, '2026-01-06 07:39:55');
 
@@ -176,14 +184,25 @@ CREATE TABLE `orders` (
 
 INSERT INTO `orders` (`order_id`, `user_id`, `table_id`, `order_type`, `order_time`, `status`, `kitchen_status`, `payment_status`, `payment_id`) VALUES
 (1, 1, 3, 'dine-in', '2026-01-27 16:29:01', 'served', 'accepted', 'unpaid', NULL),
-(2, 1, NULL, 'delivery', '2026-01-27 16:29:39', 'served', 'accepted', 'unpaid', NULL),
-(3, 2, 3, 'dine-in', '2026-01-27 16:53:15', 'served', 'accepted', 'unpaid', NULL),
-(4, 2, NULL, 'delivery', '2026-01-27 16:53:41', 'served', 'accepted', 'unpaid', NULL),
+(2, 1, NULL, 'delivery', '2026-01-27 16:29:39', 'served', '', 'unpaid', NULL),
+(3, 2, 3, 'dine-in', '2026-01-27 16:53:15', 'served', '', 'unpaid', NULL),
+(4, 2, NULL, 'delivery', '2026-01-27 16:53:41', 'served', '', 'unpaid', NULL),
 (5, 1, NULL, 'delivery', '2026-01-28 11:36:07', 'served', 'accepted', 'unpaid', NULL),
 (6, 1, 1, 'dine-in', '2026-01-28 12:46:42', 'served', 'accepted', 'unpaid', NULL),
 (7, 1, NULL, 'delivery', '2026-01-28 16:18:16', 'served', 'accepted', 'unpaid', NULL),
 (8, 4, 1, 'dine-in', '2026-01-28 16:29:35', 'pending', 'accepted', 'unpaid', NULL),
-(9, 1, NULL, 'delivery', '2026-01-28 16:40:20', 'served', 'accepted', 'unpaid', NULL);
+(9, 1, NULL, 'delivery', '2026-01-28 16:40:20', 'served', 'accepted', 'unpaid', NULL),
+(10, 1, NULL, 'delivery', '2026-01-29 10:34:14', 'served', 'accepted', 'unpaid', NULL),
+(11, 1, NULL, 'delivery', '2026-01-29 10:35:26', 'served', 'accepted', 'unpaid', NULL),
+(12, 1, NULL, 'delivery', '2026-01-29 10:41:07', 'served', 'accepted', 'unpaid', NULL),
+(13, 1, NULL, 'delivery', '2026-01-29 10:58:50', 'served', 'accepted', 'unpaid', NULL),
+(14, 6, NULL, 'delivery', '2026-01-29 11:07:55', 'served', '', 'unpaid', NULL),
+(15, 7, 5, 'dine-in', '2026-03-28 03:24:16', 'served', 'accepted', 'unpaid', NULL),
+(16, 7, NULL, 'delivery', '2026-03-28 03:26:13', 'served', 'accepted', 'unpaid', NULL),
+(17, 7, 1, 'dine-in', '2026-04-01 01:24:15', 'served', '', 'unpaid', NULL),
+(18, 7, NULL, 'delivery', '2026-04-01 01:26:32', 'served', 'dispatched', 'unpaid', NULL),
+(19, 7, 3, 'dine-in', '2026-04-01 01:27:13', 'served', 'accepted', 'unpaid', NULL),
+(20, 7, NULL, 'delivery', '2026-04-07 06:10:51', 'served', '', 'unpaid', NULL);
 
 -- --------------------------------------------------------
 
@@ -212,7 +231,18 @@ INSERT INTO `order_items` (`order_item_id`, `order_id`, `item_id`, `quantity`) V
 (7, 6, 17, 1),
 (8, 7, 16, 1),
 (9, 8, 9, 1),
-(10, 9, 9, 1);
+(10, 9, 9, 1),
+(11, 10, 9, 1),
+(12, 11, 9, 1),
+(13, 12, 8, 1),
+(14, 13, 16, 1),
+(15, 14, 8, 1),
+(16, 15, 9, 1),
+(17, 16, 5, 1),
+(18, 17, 5, 1),
+(19, 18, 16, 1),
+(20, 19, 7, 1),
+(21, 20, 14, 1);
 
 -- --------------------------------------------------------
 
@@ -259,7 +289,17 @@ INSERT INTO `payments` (`payment_id`, `user_id`, `order_id`, `order_ids`, `amoun
 (20, 1, NULL, '5', 100.00, 'khalti', 'sJqC2sJzVnqfN88JveNGRb', 'completed', '2026-01-28 11:36:33'),
 (21, 1, NULL, '6', 200.00, 'khalti', 'BUiiRAy5pJdgaAKqHb8HQD', 'completed', '2026-01-28 12:57:26'),
 (22, 1, NULL, '7', 100.00, 'khalti', 'ZaxuJBhNH59zDdfD4cVyhm', 'completed', '2026-01-28 16:27:07'),
-(23, 1, NULL, '9', 200.00, 'khalti', 'wV97VYDFBYgEk5S2hX4Wz6', 'completed', '2026-01-28 16:40:44');
+(23, 1, NULL, '9', 200.00, 'khalti', 'wV97VYDFBYgEk5S2hX4Wz6', 'completed', '2026-01-28 16:40:44'),
+(24, 1, NULL, '11,10', 800.00, 'khalti', '83PrtVhPXCWoZZ8ghDMaxm', 'completed', '2026-01-29 10:36:02'),
+(25, 1, NULL, '12', 350.00, 'khalti', 'AF28bn6GcwyuPNfxZucAuA', 'completed', '2026-01-29 10:41:37'),
+(26, 1, NULL, '13,12', 650.00, 'khalti', 'sdabgJ8H9pyoSfg8KVbssh', 'completed', '2026-01-29 10:59:32'),
+(27, 6, NULL, '14', 350.00, 'khalti', 'NZF9W3XgNTkiMmGYn7Wz2F', 'completed', '2026-01-29 11:08:28'),
+(28, 7, NULL, '15', 200.00, 'khalti', 'TtjDBVgMro2jwin9DWbmnY', 'completed', '2026-03-28 03:25:27'),
+(29, 7, NULL, '16', 400.00, 'khalti', 'bzmVDN9Ktr2KepAHCGL3gJ', 'completed', '2026-03-28 03:26:54'),
+(30, 7, NULL, '17', 200.00, 'khalti', 'LrHmdAUZqxmsCzL9eyFpvR', 'completed', '2026-04-01 01:25:35'),
+(31, 7, NULL, '19,18', 650.00, 'khalti', 'EAcEttZc8hC54SD7koqZJJ', 'completed', '2026-04-01 01:28:02'),
+(32, 7, NULL, '20', 280.00, 'khalti', '5zKncuG3GK4xFMKLv7fVaU', 'completed', '2026-04-07 06:11:33'),
+(33, 7, NULL, '20,18', 580.00, 'khalti', '7CUSBYJ7cnwSsEbvg2LCNZ', 'completed', '2026-04-07 06:26:39');
 
 --
 -- Triggers `payments`
@@ -324,7 +364,7 @@ INSERT INTO `recipes` (`recipe_id`, `item_id`, `inventory_id`, `quantity_used`, 
 (21, 17, 22, 0.01, 'kg'),
 (22, 17, 21, 0.10, 'liters'),
 (23, 17, 24, 0.01, 'units'),
-(24, 16, 22, 10.00, 'kg');
+(24, 16, 22, 20.00, 'kg');
 
 -- --------------------------------------------------------
 
@@ -368,7 +408,9 @@ CREATE TABLE `tables` (
 
 INSERT INTO `tables` (`table_id`, `capacity`, `status`) VALUES
 (1, 20, 'available'),
-(3, 5, 'available');
+(3, 5, 'available'),
+(4, 15, 'available'),
+(5, 10, 'available');
 
 -- --------------------------------------------------------
 
@@ -396,8 +438,11 @@ CREATE TABLE `users` (
 INSERT INTO `users` (`user_id`, `username`, `password`, `role`, `created_at`, `phone`, `address`, `firstname`, `lastname`, `staff_status`) VALUES
 (1, 'ShameerKharel', '$2y$10$VV/c8Y0bCxhTHF97nWZqnetvMKDE3eTcx9hrqjNAxcN125efP0aT6', 'customer', '2026-01-27 16:37:06', '9804989691', 'Taplejung', 'Shameer', 'Kharel', 'pending'),
 (2, 'BalenShah', '$2y$10$S4yhsPg57Fsgj2AjImS/oOf6R2V4UkQDY0zAJDQmy7m.FbpbbVvIa', 'customer', '2026-01-27 16:52:47', '9804989691', 'Jhapa', 'Balen ', 'Shah', 'pending'),
-(3, 'Pawan123', '$2y$10$uLnAJuDxQW57PDDS0eXkb.31emXYqeqQHOmvtGtL5N8JIm.A3qfye', 'admin', '2026-01-28 14:47:29', NULL, NULL, 'Pawan', 'Bhandari', 'pending'),
-(4, 'Saugat_Ghimire', '$2y$10$.FMo2LiJllB1rg7ocHSDy.WvuJk78TJQAiSBZuegyAlxSKhw9cp5m', 'staff', '2026-01-28 15:35:32', '9804989691', 'Jhapa', 'Saugat', 'Ghimire', 'approved');
+(3, 'Pawan123', '$2y$10$6hykhrjgLLmutznofCeqne5CYxBeD0dwt.lkXnZ9/csYad8DWxRzO', 'admin', '2026-01-28 14:47:29', '9804989691', 'Taplejung', 'Pawan', 'Bhandari', 'pending'),
+(4, 'Saugat_Ghimire', '$2y$10$.FMo2LiJllB1rg7ocHSDy.WvuJk78TJQAiSBZuegyAlxSKhw9cp5m', 'staff', '2026-01-28 15:35:32', '9804989691', 'Jhapa', 'Saugat', 'Ghimire', 'approved'),
+(5, 'Samyog_Koirala', '$2y$10$pRqiKSEAqYuNInDjE9QJqujHCxcZCy4SG0/nj2f9WznbPgw1QML3y', 'staff', '2026-01-29 10:46:03', '9804989691', 'Jhapa', 'Samyog', 'Koirala', 'approved'),
+(6, 'Rikesh_Khadka', '$2y$10$upT.o6dADL0G8xumXM8MMu4TDMxIGT1TWDN/BgbXhusidryk/M6Na', 'customer', '2026-01-29 11:07:28', '9804989691', 'Jhapa', 'Rikesh ', 'Khadka', 'pending'),
+(7, 'Abhiyan123', '$2y$10$mM3ycdrrk0e9uHyD/TaJHuTTh88p6Hn1mX2ycwMwJzgFmqLp/ppg6', 'customer', '2026-03-28 03:22:34', '9804989691', 'Jhapa', 'Abhiyan ', 'Sharma', 'pending');
 
 --
 -- Indexes for dumped tables
@@ -495,7 +540,7 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `delivery_orders`
 --
 ALTER TABLE `delivery_orders`
-  MODIFY `delivery_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `delivery_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
 -- AUTO_INCREMENT for table `inventory`
@@ -519,19 +564,19 @@ ALTER TABLE `messages`
 -- AUTO_INCREMENT for table `orders`
 --
 ALTER TABLE `orders`
-  MODIFY `order_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+  MODIFY `order_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
 
 --
 -- AUTO_INCREMENT for table `order_items`
 --
 ALTER TABLE `order_items`
-  MODIFY `order_item_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `order_item_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
 
 --
 -- AUTO_INCREMENT for table `payments`
 --
 ALTER TABLE `payments`
-  MODIFY `payment_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=24;
+  MODIFY `payment_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=34;
 
 --
 -- AUTO_INCREMENT for table `recipes`
@@ -549,13 +594,13 @@ ALTER TABLE `reservations`
 -- AUTO_INCREMENT for table `tables`
 --
 ALTER TABLE `tables`
-  MODIFY `table_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `table_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- Constraints for dumped tables

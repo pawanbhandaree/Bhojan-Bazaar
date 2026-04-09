@@ -147,90 +147,14 @@ $loggedInUsername = $_SESSION['username'] ?? $username_val;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Profile - BhojanBazaar</title>
-    <link rel="stylesheet" href="styles/admin-dashboard.css"> 
-    <style>
-        /* Specific form container styling for the Edit Profile page */
-        .edit-container {
-            max-width: 600px;
-            margin: 50px auto;
-            padding: 30px;
-            background-color: #fff;
-            border-radius: 8px;
-            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
-        }
-        .edit-container h2 {
-            color: var(--primary-blue, #0d6efd);
-            border-bottom: 2px solid #e9ecef;
-            padding-bottom: 15px;
-            margin-bottom: 25px;
-            font-size: 28px;
-        }
-        .form-group label {
-            font-weight: 600;
-        }
-        .form-group input[type="text"],
-        .form-group input[type="tel"],
-        .form-group input[type="password"] {
-            width: calc(100% - 22px);
-            padding: 10px;
-            margin-top: 5px;
-            border: 1px solid #ced4da;
-            border-radius: 4px;
-            font-size: 16px;
-        }
-        .read-only-field {
-            background-color: #e9ecef;
-            color: #6c757d;
-            cursor: not-allowed;
-        }
-        .edit-container button[type="submit"] {
-            background-color: var(--primary-blue, #0d6efd);
-            color: white;
-            padding: 12px 25px;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 16px;
-            font-weight: 600;
-            margin-top: 20px;
-            transition: background-color 0.3s;
-        }
-        .edit-container button[type="submit"]:hover {
-            background-color: #0056b3;
-        }
-        .message {
-            padding: 15px;
-            margin-bottom: 20px;
-            border: 1px solid transparent;
-            border-radius: 4px;
-            font-weight: 600;
-        }
-        .message.error {
-            background-color: #f8d7da;
-            color: #721c24;
-            border-color: #f5c6cb;
-        }
-        .message.success {
-            background-color: #d4edda;
-            color: #155724;
-            border-color: #c3e6cb;
-        }
-        .user-info a.dashboard-btn {
-            background-color: green; 
-            color: white; 
-            text-decoration: none;
-            padding: 8px 12px;
-            border-radius: 5px;
-            margin-left: 10px;
-            font-size: 14px;
-        }
-    </style>
+    <link rel="stylesheet" href="styles/edit_files.css"> 
+    
 </head>
 <body>
     <header class="page-header">
         <h1>BhojanBazaar Edit Profile</h1>
         <div class="user-info">
-            <span>Logged in as: <?= htmlspecialchars($loggedInUsername) ?>  </span>
+            <span>Edit Your Profile: <?= htmlspecialchars($loggedInUsername) ?>  </span>
             <a href="customer-dashboard.php" class="dashboard-btn">Back to Dashboard</a> 
             <a href="logout.php" class="logout-btn">Logout</a>
         </div>
